@@ -28,6 +28,16 @@ void main() {
       expect(result.episodeNumberEnd, isNull);
     });
 
+    test('should parse dotted Sxx.Exx format (e.g. My.Mister.S01.E01)', () {
+      final result = scanner.extractEpisodeInfo(
+        'My.Mister.S01.E01.1080p.NF.WEBRip.DDP2.0.x265-RL.mkv',
+      );
+      expect(result, isNotNull);
+      expect(result!.seasonNumber, 1);
+      expect(result.episodeNumberStart, 1);
+      expect(result.episodeNumberEnd, isNull);
+    });
+
     test('should parse Sxx Exx format with space', () {
       final result = scanner.extractEpisodeInfo(
         'Game of Thrones S06 E01 720p.mkv',
@@ -183,15 +193,18 @@ void main() {
       expect(result.episodeNumberEnd, isNull);
     });
 
-    test('should detect season from dotted folder name (Season.3.Complete)', () {
-      final result = scanner.extractEpisodeInfo(
-        'Brooklyn.Nine.Nine.Season.3.Complete.HD.720p/Ep-01.New.Captain.mp4',
-      );
-      expect(result, isNotNull);
-      expect(result!.seasonNumber, 3);
-      expect(result.episodeNumberStart, 1);
-      expect(result.episodeNumberEnd, isNull);
-    });
+    test(
+      'should detect season from dotted folder name (Season.3.Complete)',
+      () {
+        final result = scanner.extractEpisodeInfo(
+          'Brooklyn.Nine.Nine.Season.3.Complete.HD.720p/Ep-01.New.Captain.mp4',
+        );
+        expect(result, isNotNull);
+        expect(result!.seasonNumber, 3);
+        expect(result.episodeNumberStart, 1);
+        expect(result.episodeNumberEnd, isNull);
+      },
+    );
 
     test('should parse "الحلقة 1" format', () {
       final result = scanner.extractEpisodeInfo('My Show - الحلقة 1.mkv');
@@ -241,33 +254,33 @@ void main() {
       expect(result.episodeNumberEnd, isNull);
     });
 
-      test('should extract episode with underscores and release group', () {
-        final episode = scanner.extractEpisodeInfo(
-          r'\\192.168.1.62\Anime\Gintama\Season 01\[DB]Gintama_-_003_(10bit).mkv',
-        );
-        expect(episode?.seasonNumber, equals(1));
-        expect(episode?.episodeNumberStart, equals(3));
-      });
+    test('should extract episode with underscores and release group', () {
+      final episode = scanner.extractEpisodeInfo(
+        r'\\192.168.1.62\Anime\Gintama\Season 01\[DB]Gintama_-_003_(10bit).mkv',
+      );
+      expect(episode?.seasonNumber, equals(1));
+      expect(episode?.episodeNumberStart, equals(3));
+    });
 
-      test('should fall back to season 1 for release group if no folder', () {
-        final episode = scanner.extractEpisodeInfo(
-          r'[DB]Gintama_-_003_(10bit).mkv',
-        );
-        expect(episode?.seasonNumber, equals(1));
-        expect(episode?.episodeNumberStart, equals(3));
-      });
+    test('should fall back to season 1 for release group if no folder', () {
+      final episode = scanner.extractEpisodeInfo(
+        r'[DB]Gintama_-_003_(10bit).mkv',
+      );
+      expect(episode?.seasonNumber, equals(1));
+      expect(episode?.episodeNumberStart, equals(3));
+    });
 
-      test('should extract episode number from brackets [10]', () {
-        final episode = scanner.extractEpisodeInfo('Show Name [10].mkv');
-        expect(episode?.seasonNumber, equals(1));
-        expect(episode?.episodeNumberStart, equals(10));
-      });
+    test('should extract episode number from brackets [10]', () {
+      final episode = scanner.extractEpisodeInfo('Show Name [10].mkv');
+      expect(episode?.seasonNumber, equals(1));
+      expect(episode?.episodeNumberStart, equals(10));
+    });
 
-      test('should extract episode number from parentheses (10)', () {
-        final episode = scanner.extractEpisodeInfo(r'Season 02\Gintama (10).mkv');
-        expect(episode?.seasonNumber, equals(2));
-        expect(episode?.episodeNumberStart, equals(10));
-      });
+    test('should extract episode number from parentheses (10)', () {
+      final episode = scanner.extractEpisodeInfo(r'Season 02\Gintama (10).mkv');
+      expect(episode?.seasonNumber, equals(2));
+      expect(episode?.episodeNumberStart, equals(10));
+    });
 
     test(
       'should parse "Title-Episode" pattern when matching parent directory',
@@ -530,23 +543,26 @@ void main() {
       expect(result.episodeNumberStart, 10);
     });
 
-    test('should detect multi-episode concatenated names (NarutoShippuuden)', () {
-      var result = scanner.extractEpisodeInfo(
-        'Naruto shippuden/NarutoShippuuden103-104.mp4',
-      );
-      expect(result, isNotNull);
-      expect(result!.seasonNumber, 1);
-      expect(result.episodeNumberStart, 103);
-      expect(result.episodeNumberEnd, 104);
+    test(
+      'should detect multi-episode concatenated names (NarutoShippuuden)',
+      () {
+        var result = scanner.extractEpisodeInfo(
+          'Naruto shippuden/NarutoShippuuden103-104.mp4',
+        );
+        expect(result, isNotNull);
+        expect(result!.seasonNumber, 1);
+        expect(result.episodeNumberStart, 103);
+        expect(result.episodeNumberEnd, 104);
 
-      result = scanner.extractEpisodeInfo(
-        'Naruto shippuden/NarutoShippuuden119-120.mp4',
-      );
-      expect(result, isNotNull);
-      expect(result!.seasonNumber, 1);
-      expect(result.episodeNumberStart, 119);
-      expect(result.episodeNumberEnd, 120);
-    });
+        result = scanner.extractEpisodeInfo(
+          'Naruto shippuden/NarutoShippuuden119-120.mp4',
+        );
+        expect(result, isNotNull);
+        expect(result!.seasonNumber, 1);
+        expect(result.episodeNumberStart, 119);
+        expect(result.episodeNumberEnd, 120);
+      },
+    );
 
     test('should detect YakusokunoNeverlandEND12', () {
       // Yakusoku no Neverland/YakusokunoNeverlandEND12.mp4

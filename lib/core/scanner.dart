@@ -117,11 +117,11 @@ class MediaScanner {
 
     // Episode code matching - check if both have the same episode code
     final videoEpisodeMatch = RegExp(
-      r'S(\d{1,2})E(\d{1,2})',
+      r'S(\d{1,2})[\s._-]*E(\d{1,2})',
       caseSensitive: false,
     ).firstMatch(videoName);
     final subtitleEpisodeMatch = RegExp(
-      r'S(\d{1,2})E(\d{1,2})',
+      r'S(\d{1,2})[\s._-]*E(\d{1,2})',
       caseSensitive: false,
     ).firstMatch(subtitleName);
 
@@ -249,10 +249,10 @@ class MediaScanner {
     _logger.debug('fileName: $fileName, parentDirName: $parentDirName');
 
     // SxxExx Patterns (most specific first)
-    // Pattern 1: S01E01-E02 or S01E01E02 (multi-episode)
-    // Allows optional space between Sxx and Exx, and between episodes
+    // Pattern 1: S01E01-E02 or S01E01E02 or S01.E01 (multi-episode)
+    // Allows optional space/dot/dash/underscore between Sxx and Exx, and between episodes
     final multiEpMatch = RegExp(
-      r'S(\d{1,2})\s*E(\d{1,2})\s*-?\s*E(\d{1,2})',
+      r'S(\d{1,2})[\s._-]*E(\d{1,2})[\s._-]*E(\d{1,2})',
       caseSensitive: false,
     ).firstMatch(fileName);
     if (multiEpMatch != null) {
@@ -268,9 +268,9 @@ class MediaScanner {
     }
 
     // Pattern 1a: S01E01-02 (multi-episode without E prefix)
-    // Allows optional space between Sxx and Exx
+    // Allows optional space/dot/dash/underscore between Sxx and Exx
     final multiEpDashMatch = RegExp(
-      r'S(\d{1,2})\s*E(\d{1,2})\s*-\s*(\d{1,2})(?![\d])',
+      r'S(\d{1,2})[\s._-]*E(\d{1,2})[\s._-]*-\s*(\d{1,2})(?![\d])',
       caseSensitive: false,
     ).firstMatch(fileName);
     if (multiEpDashMatch != null) {
@@ -285,9 +285,9 @@ class MediaScanner {
       );
     }
 
-    // Pattern 2: S01E01 (single) - allows optional space
+    // Pattern 2: S01E01 (single) - allows optional space, dot, dash, underscore
     final singleEpMatch = RegExp(
-      r'S(\d{1,2})\s*E(\d{1,2}(?:\.\d{1,2})?)(?!\d)',
+      r'S(\d{1,2})[\s._-]*E(\d{1,2}(?:\.\d{1,2})?)(?!\d)',
       caseSensitive: false,
     ).firstMatch(fileName);
     if (singleEpMatch != null) {
@@ -344,7 +344,8 @@ class MediaScanner {
       return Episode(seasonNumber: seasonNum, episodeNumberStart: episodeNum);
     }
 
-    final cleanTitle = TitleProcessor.extractTitleUntilKeywords(fileName).title ?? '';
+    final cleanTitle =
+        TitleProcessor.extractTitleUntilKeywords(fileName).title ?? '';
     final isPureNumberTitle = RegExp(r"^[\d\s\-_.,']+$").hasMatch(cleanTitle);
 
     // 3-Digit Patterns
@@ -433,7 +434,9 @@ class MediaScanner {
     }
 
     // Pattern: Bracketed or Parenthesized number [01] or (01)
-    final bracketedMatch = RegExp(r'[\[\(](\d{1,3}(?:\.\d{1,2})?)[\]\)]').firstMatch(fileName);
+    final bracketedMatch = RegExp(
+      r'[\[\(](\d{1,3}(?:\.\d{1,2})?)[\]\)]',
+    ).firstMatch(fileName);
     if (bracketedMatch != null) {
       _logger.debug('Matched bracketed/parenthesized number pattern.');
       final parsedNum = num.parse(bracketedMatch.group(1)!);
@@ -522,10 +525,12 @@ class MediaScanner {
       if (_isFuzzyMatch(textPart, parentDirName)) {
         _logger.debug('Matched concatenated show name pattern (fuzzy).');
         final episodeNum = num.parse(numberPart);
-        final endEpisodeNum = endNumberPart != null ? num.parse(endNumberPart) : null;
+        final endEpisodeNum = endNumberPart != null
+            ? num.parse(endNumberPart)
+            : null;
         final seasonNum = extractSeasonFromDirName(parentDirName) ?? 1;
         return Episode(
-          seasonNumber: seasonNum, 
+          seasonNumber: seasonNum,
           episodeNumberStart: episodeNum,
           episodeNumberEnd: endEpisodeNum,
         );
@@ -540,7 +545,9 @@ class MediaScanner {
       final titlePart = titleEpisodeMatch.group(1)!.trim();
       final episodeNum = num.parse(titleEpisodeMatch.group(2)!);
       final endEpisodeNumStr = titleEpisodeMatch.group(3);
-      final endEpisodeNum = endEpisodeNumStr != null ? num.parse(endEpisodeNumStr) : null;
+      final endEpisodeNum = endEpisodeNumStr != null
+          ? num.parse(endEpisodeNumStr)
+          : null;
 
       // Verify against parent directory to be safe
       if (_isFuzzyMatch(titlePart, parentDirName)) {
@@ -557,7 +564,13 @@ class MediaScanner {
     if (isPureNumberTitle) {
       // 10a. Multi-episode absolute numbering (e.g. 100-101.mp4, 268.269)
       final absoluteMultiMatch = RegExp(
-        r'^[\s\-_.,' "'" r']*(\d{1,4})[\s\-_.,' "'" r']+(\d{1,4})[\s\-_.,' "'" r']*$',
+        r'^[\s\-_.,'
+        "'"
+        r']*(\d{1,4})[\s\-_.,'
+        "'"
+        r']+(\d{1,4})[\s\-_.,'
+        "'"
+        r']*$',
       ).firstMatch(cleanTitle);
       if (absoluteMultiMatch != null) {
         _logger.debug('Matched absolute multi-episode numbering fallback.');
@@ -573,7 +586,11 @@ class MediaScanner {
 
       // 10b. Single episode absolute numbering (e.g. 100.mp4, 1000.mp4, 402 Bluray)
       final absoluteMatch = RegExp(
-        r'^[\s\-_.,' "'" r']*(\d{1,4}(?:\.\d{1,2})?)[\s\-_.,' "'" r']*$',
+        r'^[\s\-_.,'
+        "'"
+        r']*(\d{1,4}(?:\.\d{1,2})?)[\s\-_.,'
+        "'"
+        r']*$',
       ).firstMatch(cleanTitle);
       if (absoluteMatch != null) {
         _logger.debug('Matched absolute numbering fallback.');
@@ -606,24 +623,10 @@ class MediaScanner {
     final fileName = path.basenameWithoutExtension(filePath);
     final parentDirName = path.basename(path.dirname(filePath));
 
-    // 1. Movie year pattern (check EARLY to avoid false TV matches)
-    // Year in filename (e.g., "Movie.2010.mkv", "(2013)")
+    // 1. SxxExx patterns (unambiguous TV - check before year because show
+    // title might contain year e.g. Show.2020.S01.E01)
     if (RegExp(
-      r'(?:^|[\W_])((?:19|20)\d{2})(?:$|[\W_])',
-    ).hasMatch(fileName)) {
-      return MediaType.movie;
-    }
-
-    // 1a. Movie year in parent folder (e.g., "State Of Play (2009)")
-    if (RegExp(
-      r'(?:^|[\W_])((?:19|20)\d{2})(?:$|[\W_])',
-    ).hasMatch(parentDirName)) {
-      return MediaType.movie;
-    }
-
-    // 2. SxxExx patterns (unambiguous TV)
-    if (RegExp(
-      r'S\d{1,2}\s*E\d{1,2}',
+      r'S\d{1,2}[\s._-]*E\d{1,2}',
       caseSensitive: false,
     ).hasMatch(fileName)) {
       return MediaType.tvShow;
@@ -635,6 +638,21 @@ class MediaScanner {
       caseSensitive: false,
     ).hasMatch(fileName)) {
       return MediaType.tvShow;
+    }
+
+    // 2. Movie year pattern
+    // Year in filename (e.g., "Movie.2010.mkv", "(2013)")
+    if (RegExp(
+      r'(?:^|[\W_])((?:19|20)\d{2})(?:$|[\W_])',
+    ).hasMatch(fileName)) {
+      return MediaType.movie;
+    }
+
+    // 2a. Movie year in parent folder (e.g., "State Of Play (2009)")
+    if (RegExp(
+      r'(?:^|[\W_])((?:19|20)\d{2})(?:$|[\W_])',
+    ).hasMatch(parentDirName)) {
+      return MediaType.movie;
     }
 
     if (RegExp(
@@ -761,8 +779,7 @@ class MediaScanner {
 
       // Avoid matching years (e.g. "Movie 2023")
       if (numberPart.length == 4 &&
-          (numberPart.startsWith('19') ||
-           numberPart.startsWith('20'))) {
+          (numberPart.startsWith('19') || numberPart.startsWith('20'))) {
         return MediaType.movie;
       }
 
@@ -785,9 +802,8 @@ class MediaScanner {
     }
 
     // 7. Absolute Numbering Fallback
-    final cleanTitle = TitleProcessor
-        .extractTitleUntilKeywords(fileName)
-        .title ?? '';
+    final cleanTitle =
+        TitleProcessor.extractTitleUntilKeywords(fileName).title ?? '';
     final isPureNumberTitle = RegExp(
       r"^[\d\s\-_.,']+$",
     ).hasMatch(cleanTitle);

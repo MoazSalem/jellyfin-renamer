@@ -11,8 +11,10 @@ class MediaDetector {
   MediaType detectType(String directoryPath, List<String> files) {
     // Check for episode patterns in filenames (SxxExx) this indicates TV shows
     final hasEpisodes = files.any(
-      (file) =>
-          RegExp(r'S\d{1,2}E\d{1,2}', caseSensitive: false).hasMatch(file),
+      (file) => RegExp(
+        r'S\d{1,2}[\s._-]*E\d{1,2}',
+        caseSensitive: false,
+      ).hasMatch(file),
     );
 
     if (hasEpisodes) {

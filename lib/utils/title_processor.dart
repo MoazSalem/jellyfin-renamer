@@ -17,7 +17,10 @@ class TitleProcessor {
     }
 
     // Check for episode codes that might indicate poor extraction
-    if (RegExp(r'S\d{1,2}E\d{1,2}', caseSensitive: false).hasMatch(title)) {
+    if (RegExp(
+      r'S\d{1,2}[\s._-]*E\d{1,2}',
+      caseSensitive: false,
+    ).hasMatch(title)) {
       return false;
     }
 
@@ -46,7 +49,7 @@ class TitleProcessor {
     // Now, find the earliest keyword to determine where the title ends.
     final patterns = [
       r'\bSeason\b',
-      r'S\d{1,2}E\d{1,2}',
+      r'S\d{1,2}[\s._-]*E\d{1,2}',
       r'\bS\d{1,2}\b',
       r'(?:^|[\W_])((?:19|20)\d{2})(?:$|[\W_])', // Keep year here to find title boundary
       ...filenameFilterWords.map((word) => r'\b' + RegExp.escape(word) + r'\b'),
