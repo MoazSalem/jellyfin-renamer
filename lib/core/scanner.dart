@@ -264,6 +264,7 @@ class MediaScanner {
         seasonNumber: seasonNum,
         episodeNumberStart: startEp,
         episodeNumberEnd: endEp,
+        title: _extractEpisodeTitle(fileName, multiEpMatch.end),
       );
     }
 
@@ -282,6 +283,7 @@ class MediaScanner {
         seasonNumber: seasonNum,
         episodeNumberStart: startEp,
         episodeNumberEnd: endEp,
+        title: _extractEpisodeTitle(fileName, multiEpDashMatch.end),
       );
     }
 
@@ -294,7 +296,11 @@ class MediaScanner {
       _logger.debug('Matched single SxxExx pattern.');
       final seasonNum = int.parse(singleEpMatch.group(1)!);
       final episodeNum = num.parse(singleEpMatch.group(2)!);
-      return Episode(seasonNumber: seasonNum, episodeNumberStart: episodeNum);
+      return Episode(
+        seasonNumber: seasonNum,
+        episodeNumberStart: episodeNum,
+        title: _extractEpisodeTitle(fileName, singleEpMatch.end),
+      );
     }
 
     // Pattern 2b: NxYY format (e.g., 1x01, 02x15)
@@ -306,7 +312,11 @@ class MediaScanner {
       _logger.debug('Matched NxYY format pattern.');
       final seasonNum = int.parse(nxYYMatch.group(1)!);
       final episodeNum = num.parse(nxYYMatch.group(2)!);
-      return Episode(seasonNumber: seasonNum, episodeNumberStart: episodeNum);
+      return Episode(
+        seasonNumber: seasonNum,
+        episodeNumberStart: episodeNum,
+        title: _extractEpisodeTitle(fileName, nxYYMatch.end),
+      );
     }
 
     // Pattern 4: EP/E pattern (check before 3-digit to avoid false matches)
@@ -320,13 +330,12 @@ class MediaScanner {
       final episodeNum = num.parse(ePatternMatch.group(1)!);
 
       // Try to get season from parent folder
-      final seasonNum = extractSeasonFromDirName(parentDirName);
-      if (seasonNum != null) {
-        return Episode(seasonNumber: seasonNum, episodeNumberStart: episodeNum);
-      }
-
-      // If no season in folder, assume season 1
-      return Episode(seasonNumber: 1, episodeNumberStart: episodeNum);
+      final seasonNum = extractSeasonFromDirName(parentDirName) ?? 1;
+      return Episode(
+        seasonNumber: seasonNum,
+        episodeNumberStart: episodeNum,
+        title: _extractEpisodeTitle(fileName, ePatternMatch.end),
+      );
     }
 
     // Pattern: Anime Release Group [Group] Title - 01 [Tags]
@@ -502,12 +511,12 @@ class MediaScanner {
     ).firstMatch(fileName);
     if (episodeWordMatch != null) {
       final episodeNum = num.parse(episodeWordMatch.group(1)!);
-      final seasonNum = extractSeasonFromDirName(parentDirName);
-      if (seasonNum != null) {
-        return Episode(seasonNumber: seasonNum, episodeNumberStart: episodeNum);
-      }
-      // Assume season 1 if not otherwise specified
-      return Episode(seasonNumber: 1, episodeNumberStart: episodeNum);
+      final seasonNum = extractSeasonFromDirName(parentDirName) ?? 1;
+      return Episode(
+        seasonNumber: seasonNum,
+        episodeNumberStart: episodeNum,
+        title: _extractEpisodeTitle(fileName, episodeWordMatch.end),
+      );
     }
 
     // Pattern 8: Concatenated Show Name + Number (e.g. YakusokunoNeverland10)
@@ -617,6 +626,29 @@ class MediaScanner {
     }
 
     return null;
+  }
+
+  String? _extractEpisodeTitle(String fileName, int episodeCodeEnd) {
+    final String suffix = fileName.substring(episodeCodeEnd);
+    if (!RegExp(r'^[\s._\[(\-]').hasMatch(suffix)) return null;
+
+    // Technical tags can follow the title or make up the entire suffix.
+    final RegExpMatch? releaseTag = RegExp(
+      r'(?:^|[\s._\[(\-])(?:\d{3,4}p|4k|web[ ._-]?(?:dl|rip)|'
+      'blu[ ._-]?ray|bdrip|brrip|dvdrip|hdtv|[xh]26[45]|hevc|avc|'
+      r'aac|ddp?\d(?:\.\d)?|ac3|dts|flac|8bit|10bit)'
+      r'(?=$|[\s._\])\-])',
+      caseSensitive: false,
+    ).firstMatch(suffix);
+    String title = suffix.substring(0, releaseTag?.start ?? suffix.length);
+    if (releaseTag != null) {
+      title = title.replaceFirst(RegExp(r'[\s._\[(\-]+$'), '');
+    }
+    title = title.replaceFirst(RegExp(r'^[\s._-]+'), '').trim();
+    if (suffix.startsWith('.') || suffix.startsWith('_')) {
+      title = title.replaceAll(RegExp('[._]+'), ' ').trim();
+    }
+    return title.isEmpty ? null : title;
   }
 
   MediaType _detectTypeFromFilename(String filePath) {

@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:path/path.dart' as p;
 import 'package:renamer/core/renamer.dart';
+import 'package:renamer/core/scanner.dart';
 import 'package:renamer/metadata/models.dart';
 import 'package:test/test.dart';
 
@@ -18,6 +19,35 @@ void main() {
     if (tempDir.existsSync()) {
       await tempDir.delete(recursive: true);
     }
+  });
+
+  test('preserves episode titles in video and subtitle names', () async {
+    final Directory showDir = await Directory(
+      p.join(tempDir.path, 'Example Show'),
+    ).create();
+    const String stem = "Example Show - S13E16 - A Pilot's Journey";
+    await File(p.join(showDir.path, '$stem.mp4')).create();
+    await File(p.join(showDir.path, '$stem.srt')).create();
+    await File(p.join(showDir.path, 'Example Show S13E17.mp4')).create();
+    final ScanResult scan = await MediaScanner().scanDirectory(showDir.path);
+    final String outputDir = p.join(tempDir.path, 'output');
+
+    await renamer.processItems(
+      scan.items,
+      scanRoot: showDir.path,
+      outputDir: outputDir,
+      interactive: false,
+    );
+
+    final String seasonDir = p.join(outputDir, 'Example Show', 'Season 13');
+    expect(
+      Directory(seasonDir).listSync().map((entry) => p.basename(entry.path)),
+      unorderedEquals([
+        "Example Show S13E16 A Pilot's Journey.mp4",
+        "Example Show S13E16 A Pilot's Journey.default.srt",
+        'Example Show S13E17.mp4',
+      ]),
+    );
   });
 
   test('RenameMode.move renames file and creates undo log', () async {

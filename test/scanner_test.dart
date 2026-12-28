@@ -26,6 +26,7 @@ void main() {
       expect(result!.seasonNumber, 2);
       expect(result.episodeNumberStart, 5);
       expect(result.episodeNumberEnd, isNull);
+      expect(result.title, isNull);
     });
 
     test('should parse dotted Sxx.Exx format (e.g. My.Mister.S01.E01)', () {
@@ -36,6 +37,7 @@ void main() {
       expect(result!.seasonNumber, 1);
       expect(result.episodeNumberStart, 1);
       expect(result.episodeNumberEnd, isNull);
+      expect(result.title, isNull);
     });
 
     test('should parse Sxx Exx format with space', () {
@@ -62,6 +64,15 @@ void main() {
       expect(result!.seasonNumber, 3);
       expect(result.episodeNumberStart, 3);
       expect(result.episodeNumberEnd, 4);
+    });
+
+    test('should extract the title after a multi-episode code', () {
+      final result = scanner.extractEpisodeInfo(
+        'My.Show.S03E01-E02.A.Tale.of.Two.Cities.1080p.WEB-DL.mkv',
+      );
+
+      expect(result?.episodeCode, 'S03E01-E02');
+      expect(result?.title, 'A Tale of Two Cities');
     });
 
     test('should parse NxYY format (1x01)', () {

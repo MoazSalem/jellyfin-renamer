@@ -363,12 +363,7 @@ class MediaRenamer {
     _plannedOperations.add(RenameOperation(currentPath, newPath));
 
     // Plan subtitle file renames
-    _planRenameSubtitles(
-      subtitlePaths,
-      movie.jellyfinName,
-      null,
-      movieDir,
-    );
+    _planRenameSubtitles(subtitlePaths, movie.jellyfinName, movieDir);
   }
 
   void _planRenameTvShowGroup(
@@ -404,37 +399,31 @@ class MediaRenamer {
         showDir,
         'Season ${episode.seasonNumber.toString().padLeft(2, '0')}',
       );
-      final episodeName =
-          '${show.jellyfinName} '
-          '${episode.episodeCode}${path.extension(currentPath)}';
+      final String? title = episode.title?.trim();
+      final String titleSuffix = title == null || title.isEmpty
+          ? ''
+          : ' $title';
+      final String episodeBaseName =
+          '${show.jellyfinName} ${episode.episodeCode}$titleSuffix';
+      final String episodeName =
+          '$episodeBaseName${path.extension(currentPath)}';
       final newPath = path.join(seasonDir, episodeName);
 
       _plannedOperations.add(RenameOperation(currentPath, newPath));
 
       final subtitles = episodeSubtitleMap[currentPath] ?? [];
-      _planRenameSubtitles(
-        subtitles,
-        show.jellyfinName,
-        episode.episodeCode,
-        seasonDir,
-      );
+      _planRenameSubtitles(subtitles, episodeBaseName, seasonDir);
     }
   }
 
   void _planRenameSubtitles(
     List<String> subtitlePaths,
     String baseName,
-    String? episodeCode,
     String targetDir,
   ) {
     for (final subtitlePath in subtitlePaths) {
       final subtitleExtension = path.extension(subtitlePath);
-      final String subtitleFileName;
-      if (episodeCode != null) {
-        subtitleFileName = '$baseName $episodeCode.default$subtitleExtension';
-      } else {
-        subtitleFileName = '$baseName.default$subtitleExtension';
-      }
+      final String subtitleFileName = '$baseName.default$subtitleExtension';
       final newSubtitlePath = path.join(targetDir, subtitleFileName);
       _plannedOperations.add(RenameOperation(subtitlePath, newSubtitlePath));
     }
